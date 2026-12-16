@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,11 +20,8 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWDropCallback;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 
 public class GuiShaders extends MappingSafeGuiScreen {
@@ -53,8 +49,6 @@ public class GuiShaders extends MappingSafeGuiScreen {
     private boolean previewHidden;
     private String notificationText;
     private int notificationTicks;
-    private GLFWDropCallback dropCallback;
-    private GLFWDropCallback previousDropCallback;
     private int focusedControl = -1;
     private int lastMouseX;
     private int lastMouseY;
@@ -804,41 +798,13 @@ public class GuiShaders extends MappingSafeGuiScreen {
     }
 
     private void installDropCallback() {
-        if (dropCallback != null) {
-            return;
-        }
-
-        long window = Display.getWindow();
-        if (window == 0L) {
-            MainMod.LOGGER.debug("Skipping shaderpack drop callback because no GLFW window handle is available.");
-            return;
-        }
-
-        dropCallback = GLFWDropCallback.create((droppedWindow, count, names) -> {
-            List<Path> paths = new ArrayList<>();
-            for (int i = 0; i < count; i++) {
-                String name = GLFWDropCallback.getName(names, i);
-                if (name != null && !name.isBlank()) {
-                    paths.add(Paths.get(name));
-                }
-            }
-            MinecraftReflectionCompat.addScheduledTask(this.mc, () -> handleDroppedFiles(paths));
-        });
-        previousDropCallback = GLFW.glfwSetDropCallback(window, dropCallback);
+        // Cleanroom 0.7.0 replaced GLFW with SDL 3, so GLFW classes and Display.getWindow() no longer exist.
+        // Referencing them here fails verification of this class and crashes the game when the menu opens.
+        // Shader packs can still be installed through the Open Folder button.
     }
 
     private void restoreDropCallback() {
-        if (dropCallback == null) {
-            return;
-        }
-
-        long window = Display.getWindow();
-        if (window != 0L) {
-            GLFW.glfwSetDropCallback(window, previousDropCallback);
-        }
-        dropCallback.free();
-        dropCallback = null;
-        previousDropCallback = null;
+        // See installDropCallback().
     }
 
     private void handleDroppedFiles(List<Path> paths) {

@@ -1,5 +1,7 @@
 # Unreleased
 
+- Fixed a crash when opening the shader menu on Cleanroom 0.7.0 and later, which replaced GLFW with SDL 3. Dropping shader packs onto the menu is disabled; use the Open Shader Pack Folder button instead.
+
 # 1.0.9
 
 - Split generated 1.12.2 shader patches into a reusable visual/optimization layer and a structurally validated Complementary-family adapter, ready for additional shader-family adapters.
