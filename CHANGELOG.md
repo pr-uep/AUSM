@@ -5,6 +5,7 @@
 - Defined the AbyssalCraft light tints before every inlined copy of Complementary's lighting include, fixing a compile failure in the Overworld `composite` and End `deferred1` programs when the first copy is in an inactive branch.
 - Limited how many buffer sets Nothirium chunk builds can use at once. They could fill the whole direct memory limit while waiting for upload, after which every buffer enlargement forced a full garbage collection and froze the game every few seconds.
 - Made a chunk build that runs out of buffer memory pause and start again later, with one log warning, instead of retrying the allocation for every quad.
+- Made the Nothirium shadow map look only at chunk sections within shadow distance when the camera moves, instead of every section in render distance. At render distance 32 that is about 14,000 sections instead of 275,000.
 
 # 1.0.9
 
