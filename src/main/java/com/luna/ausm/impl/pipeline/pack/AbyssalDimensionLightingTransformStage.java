@@ -11,9 +11,11 @@ public final class AbyssalDimensionLightingTransformStage implements ShaderTrans
     private static final String MARKER = "AUSM_ABYSSAL_DIMENSION_LIGHTING";
     private static final String DREADLANDS_LIGHTSHAFT_MARKER = "AUSM_DREADLANDS_DISABLE_LIGHTSHAFTS";
     private static final String ABYSSAL_LENS_FLARE_MARKER = "AUSM_ABYSSAL_DISABLE_LENS_FLARE";
+    private static final String LIGHTING_INCLUDE_GUARD = "#ifndef INCLUDE_LIGHT_AND_AMBIENT_COLORS";
     private static final String LIGHTING = """
             // AUSM_ABYSSAL_DIMENSION_LIGHTING
-            #if AUSM_ABYSSAL_SUNLIGHT == 1 && defined AUSM_ABYSSAL_WASTELAND
+            #ifdef AUSM_ABYSSAL_LIGHT_TINT
+            #elif AUSM_ABYSSAL_SUNLIGHT == 1 && defined AUSM_ABYSSAL_WASTELAND
                 #define AUSM_ABYSSAL_LIGHT_TINT vec3(0.46, 0.70, 1.04)
                 #define AUSM_ABYSSAL_AMBIENT_TINT vec3(0.55, 0.78, 1.00)
             #elif AUSM_ABYSSAL_SUNLIGHT == 1 && defined AUSM_DREADLANDS
@@ -54,9 +56,10 @@ public final class AbyssalDimensionLightingTransformStage implements ShaderTrans
         withTints = disableDreadlandsLightShafts(withTints);
         // Dimension and user-option defines are emitted after #version. Evaluate
         // them at the lighting include, after common.glsl has defined settings.
-        int insertAt = withTints.indexOf("#ifndef INCLUDE_LIGHT_AND_AMBIENT_COLORS");
-        if (insertAt < 0) return source;
-        return withTints.substring(0, insertAt) + LIGHTING + '\n' + withTints.substring(insertAt);
+        // The include can be inlined several times, and the first copy may sit in an
+        // inactive branch such as End-only beams, so every copy needs the tints.
+        if (!withTints.contains(LIGHTING_INCLUDE_GUARD)) return source;
+        return withTints.replace(LIGHTING_INCLUDE_GUARD, LIGHTING + '\n' + LIGHTING_INCLUDE_GUARD);
     }
 
     private static String disableDreadlandsLightShafts(String source) {
