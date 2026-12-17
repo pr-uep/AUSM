@@ -56,6 +56,7 @@
     "compat.NothiriumFogUtilMixin",
     "compat.NothiriumMinecraftChunkRendererMixin",
     "compat.NothiriumRenderChunkTaskCompileMixin",
+    "compat.NothiriumChunkBuildMemoryMixin",
     "compat.NothiriumRenderChunkTaskSortTranslucentMixin",
     "compat.NothiriumShadowChunkAccessMixin",
     "compat.GnetumFramebufferManagerMixin",

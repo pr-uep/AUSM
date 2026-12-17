@@ -3,6 +3,8 @@
 - Fixed a crash when opening the shader menu on Cleanroom 0.7.0 and later, which replaced GLFW with SDL 3. Dropping shader packs onto the menu is disabled; use the Open Shader Pack Folder button instead.
 - Stopped treating local GLSL constants as shader options because their name appears somewhere in `shaders.properties`. Complementary r5.3 with Euphoria Patches 1.4.3 reads `skyColor.b`, so a local constant named `b` became a broken `#define` in every shader and no program compiled.
 - Defined the AbyssalCraft light tints before every inlined copy of Complementary's lighting include, fixing a compile failure in the Overworld `composite` and End `deferred1` programs when the first copy is in an inactive branch.
+- Limited how many buffer sets Nothirium chunk builds can use at once. They could fill the whole direct memory limit while waiting for upload, after which every buffer enlargement forced a full garbage collection and froze the game every few seconds.
+- Made a chunk build that runs out of buffer memory pause and start again later, with one log warning, instead of retrying the allocation for every quad.
 
 # 1.0.9
 
