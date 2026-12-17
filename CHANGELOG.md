@@ -1,6 +1,7 @@
 # Unreleased
 
 - Fixed a crash when opening the shader menu on Cleanroom 0.7.0 and later, which replaced GLFW with SDL 3. Dropping shader packs onto the menu is disabled; use the Open Shader Pack Folder button instead.
+- Stopped treating local GLSL constants as shader options because their name appears somewhere in `shaders.properties`. Complementary r5.3 with Euphoria Patches 1.4.3 reads `skyColor.b`, so a local constant named `b` became a broken `#define` in every shader and no program compiled.
 
 # 1.0.9
 

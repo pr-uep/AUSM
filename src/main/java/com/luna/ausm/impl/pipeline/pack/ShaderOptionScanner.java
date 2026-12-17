@@ -34,19 +34,20 @@ public final class ShaderOptionScanner {
     public static ShaderOptions scan(ShaderPack pack, Properties properties, Map<String, String> overrides) {
         Set<String> sliders = parseList(properties.getProperty("sliders"));
         Set<String> propertyOptions = parsePropertyOptionNames(properties, sliders);
+        Set<String> menuOptions = parseMenuOptionNames(properties, sliders);
         Map<String, ShaderOption> options = new LinkedHashMap<>();
         Set<String> visitedFiles = new HashSet<>();
         ShaderPackLayout layout = ShaderPackLayout.detect(pack);
 
         for (RenderPass pass : RenderPass.values()) {
             for (String base : layout.programBases(pass)) {
-                scanShaderFile(pack, base + ".vsh", sliders, propertyOptions, options, visitedFiles);
-                scanShaderFile(pack, base + ".fsh", sliders, propertyOptions, options, visitedFiles);
-                scanShaderFile(pack, base + ".gsh", sliders, propertyOptions, options, visitedFiles);
-                scanShaderFile(pack, base + ".glsl", sliders, propertyOptions, options, visitedFiles);
+                scanShaderFile(pack, base + ".vsh", sliders, propertyOptions, menuOptions, options, visitedFiles);
+                scanShaderFile(pack, base + ".fsh", sliders, propertyOptions, menuOptions, options, visitedFiles);
+                scanShaderFile(pack, base + ".gsh", sliders, propertyOptions, menuOptions, options, visitedFiles);
+                scanShaderFile(pack, base + ".glsl", sliders, propertyOptions, menuOptions, options, visitedFiles);
             }
         }
-        scanShaderFile(pack, layout.rootPath("shader.h"), sliders, propertyOptions, options, visitedFiles);
+        scanShaderFile(pack, layout.rootPath("shader.h"), sliders, propertyOptions, menuOptions, options, visitedFiles);
         addFallbackBinaryOptionIfReferenced(properties, sliders, options, AUSM_CUSTOM_VOID_WORLD, "1");
 
         overrides.forEach((name, value) -> {
@@ -126,6 +127,22 @@ public final class ShaderOptionScanner {
         return result;
     }
 
+    /**
+     * Names the pack offers as settings through its sliders, screens, or profiles. A GLSL constant without a
+     * choice list is an option only if it is named here. Matching it against every word in shaders.properties
+     * would make a local constant called b an option because an expression reads skyColor.b, and the resulting
+     * #define breaks every shader that uses that letter.
+     */
+    private static Set<String> parseMenuOptionNames(Properties properties, Set<String> sliders) {
+        Set<String> result = new HashSet<>(sliders);
+        for (String key : properties.stringPropertyNames()) {
+            if (key.equals("screen") || key.startsWith("screen.") || key.startsWith("profile.")) {
+                addSymbols(result, properties.getProperty(key));
+            }
+        }
+        return result;
+    }
+
     private static void addSymbols(Set<String> result, String value) {
         if (value == null || value.isBlank()) {
             return;
@@ -144,6 +161,7 @@ public final class ShaderOptionScanner {
             String path,
             Set<String> sliders,
             Set<String> propertyOptions,
+            Set<String> menuOptions,
             Map<String, ShaderOption> options,
             Set<String> visitedFiles
     ) {
@@ -163,7 +181,7 @@ public final class ShaderOptionScanner {
                     if (trimmed.startsWith("#include ")) {
                         String includePath = ShaderPreprocessor.extractIncludePath(trimmed, path);
                         if (includePath != null) {
-                            scanShaderFile(pack, includePath, sliders, propertyOptions, options, visitedFiles);
+                            scanShaderFile(pack, includePath, sliders, propertyOptions, menuOptions, options, visitedFiles);
                         }
                         continue;
                     }
@@ -176,7 +194,7 @@ public final class ShaderOptionScanner {
 
                     DefineOption constant = parseConst(line);
                     if (constant != null) {
-                        addOption(constant, sliders, propertyOptions, options);
+                        addOption(constant, sliders, menuOptions, options);
                     }
                 }
             }
